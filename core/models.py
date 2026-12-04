@@ -61,7 +61,7 @@ class Document(UUIDModel):
     title = models.CharField(max_length=225)
     content = models.TextField(blank=True)
     workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="documents")
-    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, related_name="documents")
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="documents")
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
