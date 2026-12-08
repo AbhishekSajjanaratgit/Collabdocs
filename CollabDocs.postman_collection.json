@@ -747,6 +747,144 @@
           }
         },
         {
+          "name": "Rollback demo",
+          "description": "Demonstrates transaction.atomic() rollback. Requires DEBUG=True on the server.",
+          "item": [
+            {
+              "name": "Rollback: create with simulated failure",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status is 500 (simulated failure)\", function () {",
+                      "    pm.response.to.have.status(500);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Simulate-Failure",
+                    "value": "true"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/documents/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "documents",
+                    ""
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Rollback demo\",\n  \"content\": \"This document should vanish.\",\n  \"workspace\": \"{{ws_id}}\",\n  \"created_by\": \"{{bob_id}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Header X-Simulate-Failure: true raises an error after the document is saved inside the atomic block."
+              }
+            },
+            {
+              "name": "Rollback: document not saved",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "pm.test(\"Rolled-back document does not exist\", function () {",
+                      "    pm.expect(pm.response.json()).to.have.lengthOf(0);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/documents/?search=Rollback demo",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "documents",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "search",
+                      "value": "Rollback demo"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Rollback: no audit entry for it",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "});",
+                      "pm.test(\"Only the real document has a created entry\", function () {",
+                      "    const created = pm.response.json().filter(l => l.action === \"created\");",
+                      "    pm.expect(created).to.have.lengthOf(1);",
+                      "    pm.expect(created[0].object_id).to.eql(pm.collectionVariables.get(\"doc_id\"));",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/audit-logs/?model_name=Document",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "audit-logs",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "model_name",
+                      "value": "Document"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
           "name": "Create document as viewer (403)",
           "event": [
             {

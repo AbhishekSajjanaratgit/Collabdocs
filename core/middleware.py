@@ -9,7 +9,7 @@ class RequestLoggingMiddleware:
         response = self.get_response(request)
         duration_ms = (time.perf_counter() - start) * 1000
         print(
-            f"[{request.method}] {request.get_full_path()}"
+            f"[{request.method}] {request.get_full_path()} "
             f"-> {response.status_code} ({duration_ms:.2f} ms)"
         )
         return response

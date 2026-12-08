@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
 from rest_framework import status, viewsets
@@ -153,18 +154,49 @@ class DocumentViewSet(viewsets.ModelViewSet):
             qs = qs.filter(updated_at__date__lte=parse_date_param(before, "updated_before"))
         return qs.order_by("-updated_at").distinct()
 
+    # ------------------------------------------------------------------
+    # ORIGINAL create() (before the rollback demo hook), kept for reference:
+    # ------------------------------------------------------------------
+    # # POST /api/documents/  -> document + version 1 (+ audit via signal), atomically
+    # def create(self, request, *args, **kwargs):
+    #     serializer = self.get_serializer(data=request.data)
+    #     serializer.is_valid(raise_exception=True)
+    #     serializer.validated_data.pop("saved_by", None)        # not a model field
+    #     with transaction.atomic():
+    #         document = serializer.save()                        # post_save signal -> AuditLog
+    #         DocumentVersion.objects.create(
+    #             document=document,
+    #             content=document.content,
+    #             version_number=document.versions.count() + 1,
+    #             saved_by=document.created_by,
+    #         )
+    #     return Response(self.get_serializer(document).data, status=status.HTTP_201_CREATED)
+
     # POST /api/documents/  -> document + version 1 (+ audit via signal), atomically
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.validated_data.pop("saved_by", None)        # not a model field
-        with transaction.atomic():
-            document = serializer.save()                        # post_save signal -> AuditLog
-            DocumentVersion.objects.create(
-                document=document,
-                content=document.content,
-                version_number=document.versions.count() + 1,
-                saved_by=document.created_by,
+
+        # Demo only (DEBUG mode): send header "X-Simulate-Failure: true" to force an
+        # error AFTER the document is saved, proving the whole block rolls back
+        # (document, its version and the signal's AuditLog entry).
+        simulate_failure = settings.DEBUG and request.headers.get("X-Simulate-Failure") == "true"
+        try:
+            with transaction.atomic():
+                document = serializer.save()                    # post_save signal -> AuditLog
+                if simulate_failure:
+                    raise RuntimeError("Simulated failure after the document was saved")
+                DocumentVersion.objects.create(
+                    document=document,
+                    content=document.content,
+                    version_number=document.versions.count() + 1,
+                    saved_by=document.created_by,
+                )
+        except RuntimeError as exc:
+            return Response(
+                {"detail": f"{exc}. Transaction rolled back: no document, version or audit log was saved."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
         return Response(self.get_serializer(document).data, status=status.HTTP_201_CREATED)
 

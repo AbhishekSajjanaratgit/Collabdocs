@@ -19,7 +19,7 @@ class User(UUIDModel):
         return f"{self.first_name} {self.last_name}"
 
 class Workspace(UUIDModel):
-    name = models.CharField(max_length=225)
+    name = models.CharField(max_length=255)
     owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name="owned_workspace")
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -58,7 +58,7 @@ class Document(UUIDModel):
         ARCHIVED = "archived", "Archived"
 
 
-    title = models.CharField(max_length=225)
+    title = models.CharField(max_length=255)
     content = models.TextField(blank=True)
     workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="documents")
     created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="documents")
