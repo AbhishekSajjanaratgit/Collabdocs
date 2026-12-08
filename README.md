@@ -4,6 +4,12 @@ A backend API for **CollabDocs**, a simplified Notion / Google Docs: users creat
 
 Built with **Django REST Framework** and **PostgreSQL**. API only: Postman is the client.
 
+## Demo video
+
+**[Watch the CollabDocs demo (Link : CollabDoc)](https://drive.google.com/file/d/1mEYXJ43tzCE6HiWLpm0qMWDryYVAHx22/view?usp=drive_link)**
+
+The video shows: an atomic transaction rolling back on failure, the request-logging middleware output, the stats and summary aggregation endpoints, and the AuditLog entry written by the `post_save` signal after a document update.
+
 ---
 
 ## Tech stack
@@ -55,7 +61,7 @@ collabdocs/
 ### 1. Clone and create a virtual environment
 
 ```bash
-git clone https://github.com/<your-username>/collabdocs.git
+git clone https://github.com/AbhishekSajjanaratgit/Collabdocs.git
 cd collabdocs
 python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
